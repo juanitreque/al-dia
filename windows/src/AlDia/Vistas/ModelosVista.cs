@@ -178,6 +178,64 @@ public sealed class ModelosVista : Seccion
         var justificante = Ui.Texto(m.Justificante, "NRC del pago o CSV del justificante");
         var notas = Ui.Texto(m.Notas);
         var documento = Ui.Nota(m.TieneDocumento ? $"Justificante: {m.AdjuntoNombre}" : "Sin justificante adjunto");
+        var lectura = new StackPanel { Spacing = 4 };
+
+        // Datos del justificante de la AEAT: rellenan el formulario y se comparan con lo calculado
+        void Aplicar(ModeloLeido l)
+        {
+            modelo.SelectedItem = TiposModelo.Todos.FirstOrDefault(x => x.Codigo == l.Modelo).Nombre ?? "Otro";
+            ejercicio.Text = l.Ejercicio.ToString();
+            periodo.SelectedItem = l.Periodo == "0A" ? "Anual" : l.Periodo;
+            if (l.FechaPresentacion is { } f) fecha.SelectedDate = f.ToDateTime(TimeOnly.MinValue);
+            if (l.Resultado is { } r) importe.Text = AlDia.Core.Importe.Texto(Math.Abs(r));
+            resultado.SelectedItem = l.Sentido switch
+            {
+                SentidoResultado.Ingresar => "A ingresar",
+                SentidoResultado.Compensar => "A compensar",
+                SentidoResultado.Devolver => "A devolver",
+                _ => "Negativa / cero",
+            };
+            if (l.Referencia.Length > 0) justificante.Text = l.Referencia;
+        }
+        void MostrarLectura(byte[]? datos, bool aplicar)
+        {
+            lectura.Children.Clear();
+            ModeloLeido? l = null;
+            try { if (datos is { Length: > 0 }) l = LectorJustificante.Analizar(LecturaPdf.Paginas(datos)); }
+            catch (Exception) { /* no es un PDF legible */ }
+            if (l is null) return;
+            if (aplicar) Aplicar(l);
+            lectura.Children.Add(Ui.Subtitulo("Justificante de la AEAT"));
+            lectura.Children.Add(Ui.Fila(Ui.Nota($"Presentado el {(l.FechaPresentacion is { } f ? Formato.Fecha(f) : "—")} · {l.Referencia}"),
+                                         Ui.Boton("Usar los datos del justificante", () => Aplicar(l))));
+            if (l.Modelo != "303" || l.Trimestre is not { } t) return;
+            var ingresos = Almacen.Ingresos().Where(i => !i.Borrador).Select(i => i.Datos).ToList();
+            var gastos = Almacen.Gastos().Select(g => g.Datos).ToList();
+            var filas = Comprobacion303.Comparar(l, new Liquidacion303(t, ingresos, gastos));
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("40,*,Auto,Auto,24"), RowSpacing = 2, ColumnSpacing = 10 };
+            var cabecera = new[] { "", "Concepto", "Presentado", "Al Día", "" };
+            var todas = new List<string[]> { cabecera };
+            todas.AddRange(filas.Select(c => new[] { c.Casilla, c.Concepto, Formato.Euros(c.Declarado), Formato.Euros(c.Calculado), c.Cuadra ? "✓" : "⚠" }));
+            for (var n = 0; n < todas.Count; n++)
+            {
+                g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                for (var c = 0; c < 5; c++)
+                {
+                    var celda = new TextBlock
+                    {
+                        Text = todas[n][c], FontSize = n == 0 ? 11 : 12,
+                        Foreground = n == 0 || c == 0 ? Ui.Secundario : c == 4 ? (todas[n][4] == "✓" ? Brushes.SeaGreen : Ui.Aviso) : Brushes.Black,
+                        HorizontalAlignment = c is 2 or 3 ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+                    };
+                    Grid.SetRow(celda, n);
+                    Grid.SetColumn(celda, c);
+                    g.Children.Add(celda);
+                }
+            }
+            lectura.Children.Add(g);
+            foreach (var e in Comprobacion303.Explicar(filas)) lectura.Children.Add(Ui.Nota(e));
+        }
+
         var adjuntar = Ui.Boton("Adjuntar justificante PDF…", async () =>
         {
             var archivos = await Ui.ElegirArchivos(Dueño, "Justificante", false, Ui.Documentos);
@@ -186,6 +244,7 @@ public sealed class ModelosVista : Seccion
             m.AdjuntoNombre = Path.GetFileName(ruta);
             m.TieneDocumento = true;
             documento.Text = $"Justificante: {m.AdjuntoNombre}";
+            MostrarLectura(m.Adjunto, aplicar: true);
         });
         // Al elegir 303/130 se propone el importe calculado
         modelo.SelectionChanged += (_, _) =>
@@ -214,8 +273,11 @@ public sealed class ModelosVista : Seccion
                 Ui.Formulario(("Modelo", modelo), ("Ejercicio", ejercicio), ("Periodo", periodo), ("Resultado", resultado),
                               ("Importe", importe), ("Fecha de presentación", fecha), ("Justificante", justificante), ("Notas", notas)),
                 Ui.Fila(adjuntar, documento),
+                Ui.Nota("Adjunta el PDF del justificante de la sede de la AEAT y Al Día rellenará los datos y comprobará las casillas."),
+                lectura,
             },
         };
+        if (m.TieneDocumento) MostrarLectura(m.Adjunto ?? Almacen.AdjuntoModelo(m.Id), aplicar: false);
         string? Validar() => int.TryParse(ejercicio.Text, out var a) && a is > 2000 and < 2100 ? Ui.Leer(fecha) is null ? "Indica la fecha." : null : "Ejercicio no válido.";
         if (!await Ui.Dialogo(Dueño, existente is null ? "Registrar modelo presentado" : "Modelo presentado", contenido, validar: Validar))
             return;

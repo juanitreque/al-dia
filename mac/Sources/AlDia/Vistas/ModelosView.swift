@@ -285,8 +285,80 @@ private struct ModelosPresentadosView: View {
     }
 }
 
+/// Lo leído del justificante: datos de la presentación y comprobación de casillas.
+private struct SeccionJustificante: View {
+    let leido: ModeloLeido
+    let difiere: Bool
+    let aplicar: () -> Void
+    let comparacion: [CasillaComparada]
+
+    var body: some View {
+        Section {
+            if difiere {
+                HStack {
+                    Label("El justificante tiene datos distintos a los de este registro.", systemImage: "arrow.triangle.2.circlepath")
+                    Spacer()
+                    Button("Usar los del justificante", action: aplicar)
+                }
+            } else {
+                Label("Los datos coinciden con el justificante.", systemImage: "checkmark.circle")
+                    .foregroundStyle(.green)
+            }
+            if !comparacion.isEmpty {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+                    GridRow {
+                        Text("Casilla"); Text("Concepto")
+                        Text("Presentado").gridColumnAlignment(.trailing)
+                        Text("Al Día").gridColumnAlignment(.trailing)
+                        Text(verbatim: "")
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                    ForEach(comparacion) { c in
+                        GridRow {
+                            Text(verbatim: c.casilla).monospacedDigit().foregroundStyle(.secondary)
+                            Text(verbatim: traducido(c.concepto)).lineLimit(1)
+                            Text(verbatim: c.declarado.euros).monospacedDigit()
+                            Text(verbatim: c.calculado.euros).monospacedDigit()
+                            Image(systemName: c.cuadra ? "checkmark" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(c.cuadra ? .green : .orange)
+                        }
+                    }
+                }
+                ForEach(explicaciones, id: \.self) { Text($0).font(.callout).foregroundStyle(.secondary) }
+            }
+        } header: {
+            Text("Justificante de la AEAT")
+        }
+    }
+
+    private func valor(_ casilla: String) -> CasillaComparada? { comparacion.first { $0.casilla == casilla } }
+
+    /// Causas probables de las diferencias, en lenguaje llano.
+    private var explicaciones: [String] {
+        var textos: [String] = []
+        if let c = valor("09"), !c.cuadra {
+            textos.append(String(localized: "El IVA repercutido no coincide: revisa que estén registradas todas las facturas emitidas del trimestre y que ninguna siga en borrador."))
+        }
+        if let c = valor("29"), c.declarado > c.calculado {
+            textos.append(String(localized: "El gestor dedujo \(c.declarado.euros) de IVA soportado y en Al Día hay \(c.calculado.euros): faltan gastos por registrar en este trimestre."))
+        } else if let c = valor("29"), c.declarado < c.calculado {
+            textos.append(String(localized: "En Al Día hay más IVA deducible que el presentado: revisa si algún gasto no tiene factura completa o no es deducible."))
+        }
+        if let c = valor("13"), c.declarado != 0 {
+            textos.append(String(localized: "Hay \(c.declarado.euros) por inversión del sujeto pasivo (compras a proveedores extranjeros): el gestor lo declara como devengado y como deducible, así que no cambia el resultado. Al Día aún no lo calcula."))
+        }
+        if comparacion.allSatisfy(\.cuadra) {
+            textos.append(String(localized: "Todas las casillas coinciden con lo calculado en Al Día."))
+        }
+        return textos
+    }
+}
+
 struct ModeloEditor: View {
     @Environment(\.modelContext) private var contexto
+    @Query private var ingresos: [Ingreso]
+    @Query private var gastos: [Gasto]
+    @Query private var modelos: [ModeloPresentado]
 
     private let modelo: ModeloPresentado?
     @State private var tipo: TipoModelo
@@ -300,6 +372,8 @@ struct ModeloEditor: View {
     @State private var notas: String
     @State private var adjunto: Data?
     @State private var adjuntoNombre: String?
+    /// Datos leídos del justificante adjunto (si es un justificante de la AEAT).
+    @State private var leido: ModeloLeido?
 
     private static let periodos = ["1T", "2T", "3T", "4T", "0A"]
 
@@ -362,16 +436,70 @@ struct ModeloEditor: View {
                 Section {
                     CampoAdjunto(datos: $adjunto, nombre: $adjuntoNombre)
                     TextField("Notas", text: $notas, axis: .vertical).lineLimit(2...4)
+                } footer: {
+                    if leido == nil {
+                        Text("Adjunta el PDF del justificante de la sede de la AEAT y Al Día rellenará los datos y comprobará las casillas.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if let leido {
+                    SeccionJustificante(leido: leido, difiere: difiereDe(leido), aplicar: { aplicar(leido) },
+                                        comparacion: comparacion(leido))
                 }
             }
             .formStyle(.grouped)
 
             BotoneraEditor(puedeGuardar: tipo != .otro || !otroModelo.isEmpty, guardar: guardar)
         }
-        .frame(width: 520, height: 600)
+        .frame(width: 560, height: leido == nil ? 600 : 760)
         .onChange(of: tipo) { _, nuevo in
             if [.m390, .m347, .m100].contains(nuevo) { periodo = "0A" }
         }
+        .onAppear { leido = leerJustificante() }
+        .onChange(of: adjunto) { _, _ in
+            // Un justificante recién adjuntado rellena el formulario
+            leido = leerJustificante()
+            if let leido { aplicar(leido) }
+        }
+    }
+
+    private func leerJustificante() -> ModeloLeido? {
+        guard let adjunto, !adjunto.isEmpty else { return nil }
+        return LectorJustificante.analizar(LecturaDocumentos.paginas(de: adjunto))
+    }
+
+    private func sentido(_ m: ModeloLeido) -> TipoResultado {
+        switch m.sentido {
+        case .ingresar: .ingresar
+        case .compensar: .compensar
+        case .devolver: .devolver
+        case .negativa: .negativa
+        }
+    }
+
+    private func difiereDe(_ m: ModeloLeido) -> Bool {
+        let mismoDia = m.fechaPresentacion.map { Calendar.fiscal.isDate($0, inSameDayAs: fecha) } ?? true
+        return m.modelo != tipo.rawValue || m.ejercicio != ejercicio || m.periodo != periodo || !mismoDia
+            || abs(m.resultado ?? importe) != importe || sentido(m) != tipoResultado
+            || (!m.referencia.isEmpty && m.referencia != justificante)
+    }
+
+    private func aplicar(_ m: ModeloLeido) {
+        tipo = TipoModelo(rawValue: m.modelo) ?? .otro
+        if tipo == .otro { otroModelo = m.modelo }
+        ejercicio = m.ejercicio
+        periodo = m.periodo
+        if let f = m.fechaPresentacion { fecha = f }
+        if let r = m.resultado { importe = abs(r) }
+        tipoResultado = sentido(m)
+        if !m.referencia.isEmpty { justificante = m.referencia }
+    }
+
+    /// Casillas del 303 presentado frente a lo calculado con las facturas y gastos registrados.
+    private func comparacion(_ m: ModeloLeido) -> [CasillaComparada] {
+        guard m.modelo == "303", let t = m.trimestre else { return [] }
+        let l = Liquidacion303(trimestre: t, ingresos: ingresos.emitidas.map(\.datos), gastos: gastos.map(\.datos))
+        return Comprobacion303.comparar(m, con: l)
     }
 
     private func guardar() {

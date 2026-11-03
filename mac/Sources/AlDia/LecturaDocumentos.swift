@@ -1,6 +1,7 @@
 import AppKit
 import PDFKit
 import Vision
+import AlDiaCore
 
 /// Obtiene el texto de un ticket o factura: la capa de texto del PDF si la tiene,
 /// o reconocimiento óptico (Vision, en el propio Mac) para fotos y PDF escaneados.
@@ -19,6 +20,25 @@ enum LecturaDocumentos {
         }
         guard let imagen = NSImage(data: datos)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return "" }
         return await reconocer(imagen)
+    }
+
+    /// Páginas de un PDF con el texto y la posición de cada palabra (para justificantes de la AEAT).
+    static func paginas(de datos: Data) -> [PaginaPDF] {
+        guard let documento = PDFDocument(data: datos) else { return [] }
+        var paginas: [PaginaPDF] = []
+        for i in 0..<documento.pageCount {
+            guard let pagina = documento.page(at: i), let texto = pagina.string else { continue }
+            let ns = texto as NSString
+            var palabras: [PalabraPDF] = []
+            let regex = try? NSRegularExpression(pattern: #"\S+"#)
+            for m in regex?.matches(in: texto, range: NSRange(location: 0, length: ns.length)) ?? [] {
+                guard let seleccion = pagina.selection(for: m.range) else { continue }
+                let caja = seleccion.bounds(for: pagina)
+                palabras.append(PalabraPDF(ns.substring(with: m.range), x: caja.minX, y: caja.minY))
+            }
+            paginas.append(PaginaPDF(texto: texto, palabras: palabras))
+        }
+        return paginas
     }
 
     private static func imagen(de pagina: PDFPage) -> CGImage? {

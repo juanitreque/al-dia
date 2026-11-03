@@ -379,6 +379,16 @@
         }
       }
     },
+    "Adjunta el PDF del justificante de la sede de la AEAT y Al Día rellenará los datos y comprobará las casillas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach the receipt PDF from the AEAT website and Al Día will fill in the details and check the boxes."
+          }
+        }
+      }
+    },
     "Adjunta el PDF que descargas de la AEAT (lleva el código QR).": {
       "localizations": {
         "en": {
@@ -575,11 +585,23 @@
       }
     },
     "Base bienes de inversión": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Base, capital goods"
+          }
+        }
+      }
+    },
+    "Base con inversión del sujeto pasivo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base under reverse charge"
           }
         }
       }
@@ -590,6 +612,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Database"
+          }
+        }
+      }
+    },
+    "Base deducible operaciones corrientes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deductible base, current operations"
           }
         }
       }
@@ -610,6 +643,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taxable base at %@"
+          }
+        }
+      }
+    },
+    "Base imponible al 10 %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taxable base at 10%"
+          }
+        }
+      }
+    },
+    "Base imponible al 21 %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taxable base at 21%"
+          }
+        }
+      }
+    },
+    "Base imponible al 4 %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taxable base at 4%"
           }
         }
       }
@@ -940,6 +1006,17 @@
         }
       }
     },
+    "Cuota con inversión del sujeto pasivo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VAT under reverse charge"
+          }
+        }
+      }
+    },
     "Cuota de IVA": {
       "localizations": {
         "en": {
@@ -971,6 +1048,7 @@
       }
     },
     "Cuota deducible bienes de inversión": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -981,11 +1059,12 @@
       }
     },
     "Cuota deducible operaciones corrientes": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deductible VAT, current purchases"
+            "value": "Deductible VAT, current operations"
           }
         }
       }
@@ -996,6 +1075,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Output VAT at %@"
+          }
+        }
+      }
+    },
+    "Cuota devengada al 10 %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output VAT at 10%"
+          }
+        }
+      }
+    },
+    "Cuota devengada al 21 %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output VAT at 21%"
+          }
+        }
+      }
+    },
+    "Cuota devengada al 4 %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output VAT at 4%"
           }
         }
       }
@@ -1273,12 +1385,48 @@
         }
       }
     },
+    "El IVA repercutido no coincide: revisa que estén registradas todas las facturas emitidas del trimestre y que ninguna siga en borrador.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output VAT does not match: check that every invoice issued this quarter is recorded and none is still a draft."
+          }
+        }
+      }
+    },
     "El código es el ID en la app de la AEAT: sin espacios.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The code is the ID in the AEAT app: no spaces."
+          }
+        }
+      }
+    },
+    "El gestor dedujo %@ de IVA soportado y en Al Día hay %@: faltan gastos por registrar en este trimestre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your accountant deducted %1$@ of input VAT and Al Día has %2$@: some expenses for this quarter are not recorded yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "El gestor dedujo %1$@ de IVA soportado y en Al Día hay %2$@: faltan gastos por registrar en este trimestre."
+          }
+        }
+      }
+    },
+    "El justificante tiene datos distintos a los de este registro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt has different details from this record."
           }
         }
       }
@@ -1439,6 +1587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Issue and create PDF"
+          }
+        }
+      }
+    },
+    "En Al Día hay más IVA deducible que el presentado: revisa si algún gasto no tiene factura completa o no es deducible.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al Día has more deductible VAT than was filed: check whether some expense lacks a full invoice or is not deductible."
           }
         }
       }
@@ -1910,6 +2068,16 @@
         }
       }
     },
+    "Hay %@ por inversión del sujeto pasivo (compras a proveedores extranjeros): el gestor lo declara como devengado y como deducible, así que no cambia el resultado. Al Día aún no lo calcula.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is %@ under the reverse charge (purchases from foreign suppliers): it is declared both as output and as deductible VAT, so it does not change the result. Al Día does not calculate it yet."
+          }
+        }
+      }
+    },
     "Hola:\n\nTe envío la documentación del %@: %lld facturas emitidas y %lld gastos, con el resumen del 303 y el 130.\n\nUn saludo,\n%@": {
       "localizations": {
         "en": {
@@ -2272,6 +2440,16 @@
         }
       }
     },
+    "Justificante de la AEAT": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AEAT receipt"
+          }
+        }
+      }
+    },
     "La cuota de IVA no corresponde al tipo": {
       "extractionState": "manual",
       "localizations": {
@@ -2370,6 +2548,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What you invoice (e.g. an hour of consulting at 40 €). Created automatically when importing invoices."
+          }
+        }
+      }
+    },
+    "Los datos coinciden con el justificante.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The details match the receipt."
           }
         }
       }
@@ -3339,6 +3527,7 @@
       }
     },
     "Resultado régimen general": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3698,6 +3887,16 @@
         }
       }
     },
+    "Todas las casillas coinciden con lo calculado en Al Día.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every box matches what Al Día calculated."
+          }
+        }
+      }
+    },
     "Total": {
       "localizations": {
         "en": {
@@ -3719,6 +3918,7 @@
       }
     },
     "Total a deducir": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3729,6 +3929,7 @@
       }
     },
     "Total cuota devengada": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3874,6 +4075,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use the recommended data protection notice"
+          }
+        }
+      }
+    },
+    "Usar los del justificante": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the receipt’s details"
           }
         }
       }
