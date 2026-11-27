@@ -480,7 +480,8 @@ struct ModeloEditor: View {
 
     private func difiereDe(_ m: ModeloLeido) -> Bool {
         let mismoDia = m.fechaPresentacion.map { Calendar.fiscal.isDate($0, inSameDayAs: fecha) } ?? true
-        return m.modelo != tipo.rawValue || m.ejercicio != ejercicio || m.periodo != periodo || !mismoDia
+        let modeloActual = tipo == .otro ? otroModelo : tipo.rawValue
+        return m.modelo != modeloActual || m.ejercicio != ejercicio || m.periodo != periodo || !mismoDia
             || abs(m.resultado ?? importe) != importe || sentido(m) != tipoResultado
             || (!m.referencia.isEmpty && m.referencia != justificante)
     }
