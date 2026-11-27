@@ -126,7 +126,7 @@ struct PaqueteGestor {
             for g in gastos {
                 guard let datos = g.adjunto, !datos.isEmpty else { continue }
                 let ext = ((g.adjuntoNombre ?? "") as NSString).pathExtension
-                let fecha = g.fecha.formatted(.iso8601.year().month().day())
+                let fecha = g.fecha.formatted(Date.ISO8601FormatStyle(timeZone: Calendar.fiscal.timeZone).year().month().day())
                 let partes = [fecha, g.proveedor, g.numeroFactura].filter { !$0.isEmpty }
                 let nombre = partes.joined(separator: " - ") + (ext.isEmpty ? "" : ".\(ext)")
                 try datos.write(to: sinRepetir(documentosGastos.appendingPathComponent(limpio(nombre))))

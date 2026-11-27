@@ -39,7 +39,7 @@ struct FichaEmisionView: View {
 
                 if FacturaElectronica.obliga(en: ingreso.fecha) {
                     Section {
-                        Label("Si el cliente es empresa o autónomo, desde el \(FacturaElectronica.obligatoriaDesde.formatted(date: .long, time: .omitted)) la factura debe ser electrónica: emítela con la solución pública de facturación electrónica de la AEAT (o con una plataforma privada) en lugar de enviar solo el PDF.",
+                        Label("Si el cliente es empresa o autónomo, desde el \(FacturaElectronica.obligatoriaDesde.larga) la factura debe ser electrónica: emítela con la solución pública de facturación electrónica de la AEAT (o con una plataforma privada) en lugar de enviar solo el PDF.",
                               systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
                     }
@@ -92,6 +92,7 @@ struct FichaEmisionView: View {
                 Section("6 · Ya emitida: completa con los datos oficiales") {
                     TextField("Número oficial", text: $numeroOficial)
                     DatePicker("Fecha de expedición", selection: $fechaOficial, displayedComponents: .date)
+                        .environment(\.timeZone, Calendar.fiscal.timeZone)
                     CampoAdjunto(datos: $adjunto, nombre: $adjuntoNombre)
                     if adjunto == nil {
                         Label("Adjunta el PDF que descargas de la AEAT (lleva el código QR).", systemImage: "info.circle")

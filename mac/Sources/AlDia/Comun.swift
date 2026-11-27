@@ -62,8 +62,18 @@ extension Decimal {
     }
 }
 
+extension Date.FormatStyle {
+    /// Como `.dateTime`, pero siempre en la hora de Madrid: las fechas fiscales se guardan a medianoche
+    /// de Madrid y, con el Mac en otra zona horaria (de viaje), se verían un día antes.
+    static var fiscal: Date.FormatStyle {
+        Date.FormatStyle(timeZone: Calendar.fiscal.timeZone)
+    }
+}
+
 extension Date {
-    var corta: String { formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()) }
+    var corta: String { formatted(Date.FormatStyle.fiscal.day(.twoDigits).month(.twoDigits).year()) }
+    /// Fecha larga ("1 de julio de 2027") en hora de Madrid.
+    var larga: String { formatted(Date.FormatStyle(date: .long, time: .omitted, timeZone: Calendar.fiscal.timeZone)) }
 }
 
 extension Trimestre {

@@ -177,7 +177,7 @@ struct LineaEditable: Identifiable, Equatable {
 }
 
 func conceptoSugerido(_ fecha: Date) -> String {
-    String(localized: "Servicios \(fecha.formatted(.dateTime.month(.wide).year()))")
+    String(localized: "Servicios \(fecha.formatted(Date.FormatStyle.fiscal.month(.wide).year()))")
 }
 
 struct IngresoEditor: View {
@@ -241,6 +241,7 @@ struct IngresoEditor: View {
                     .pickerStyle(.segmented)
                     TextField("Número", text: $numero, prompt: Text("2026-001"))
                     DatePicker("Fecha de expedición", selection: $fecha, displayedComponents: .date)
+                        .environment(\.timeZone, Calendar.fiscal.timeZone)
                     Picker("Cliente", selection: $cliente) {
                         Text("Sin cliente").tag(Cliente?.none)
                         ForEach(clientes) { Text($0.nombre).tag(Cliente?.some($0)) }
@@ -303,6 +304,7 @@ struct IngresoEditor: View {
                         Toggle("Cobrada", isOn: $cobrada)
                         if cobrada {
                             DatePicker("Fecha de cobro", selection: $fechaCobro, displayedComponents: .date)
+                                .environment(\.timeZone, Calendar.fiscal.timeZone)
                         }
                     }
                 }

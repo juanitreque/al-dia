@@ -97,10 +97,54 @@ public enum LectorFactura {
     private static let entero = #"\d+(?:,\d+)?"#
 
     /// Analiza el texto extraído de un PDF de factura. Devuelve nil si no encuentra número y fecha.
+    /// Entiende la plantilla de hoja de cálculo («Número: … Fecha: …») y el PDF que genera Al Día («Nº …»).
     public static func analizar(_ texto: String) -> FacturaLeida? {
         let lineas = texto.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+        return analizarPlantilla(lineas) ?? analizarAlDia(lineas)
+    }
+
+    /// PDF emitido por Al Día: "Nº 2026-001", "Fecha: 31/10/2026", bloque CLIENTE con "NIF …",
+    /// líneas "Concepto 21 19,00 € 399,00 €" y totales "Base imponible / IVA 21 % / Retención IRPF 15 % / TOTAL …".
+    static func analizarAlDia(_ lineas: [String]) -> FacturaLeida? {
+        let eur = "(\(importe))\\s*€"
+        guard let numero = buscar(lineas, #"^N[ºo°]\.?\s*(\S+)$"#)?[0],
+              let f = buscar(lineas, #"^Fecha:\s*(\d{1,2})/(\d{1,2})/(\d{4})$"#),
+              let dia = Int(f[0]), let mes = Int(f[1]), let año = Int(f[2]),
+              let fecha = Calendar.fiscal.date(from: DateComponents(year: año, month: mes, day: dia))
+        else { return nil }
+
+        var cliente = "", nif = ""
+        if let i = lineas.firstIndex(where: { $0.uppercased() == "CLIENTE" }) {
+            if i + 1 < lineas.count { cliente = lineas[i + 1] }
+            if let n = lineas[(i + 1)...].prefix(4).compactMap({ grupos($0, #"^NIF\s+([A-Z0-9]{8,10})$"#) }).first { nif = n[0] }
+        }
+
+        var detalle: [LineaLeida] = []
+        if let desde = lineas.firstIndex(where: { $0.hasPrefix("Concepto") && $0.contains("Importe") }) {
+            let patron = "^(.+?)\\s+(\(entero))\\s+\(eur)\\s+\(eur)$"
+            for linea in lineas[(desde + 1)...] {
+                if linea.hasPrefix("Base imponible") { break }
+                guard let g = grupos(linea, patron) else { continue }
+                detalle.append(LineaLeida(concepto: g[0], cantidad: num(g[1]), precio: num(g[2]), importe: num(g[3])))
+            }
+        }
+        let base = buscar(lineas, "^Base imponible\\s+\(eur)$").map { num($0[0]) } ?? detalle.suma(\.importe)
+        let iva = buscar(lineas, "^IVA\\s+(\(entero))\\s*%\\s+\(eur)$")
+        let ret = buscar(lineas, "^Retenci[óo]n(?: IRPF)?\\s+(\(entero))\\s*%\\s+\(eur)$")
+        let tipoIVA = iva.map { num($0[0]) } ?? 0
+        let cuota = iva.map { num($0[1]) } ?? 0
+        let tipoRetencion = ret.map { num($0[0]) } ?? 0
+        let retencion = ret.map { abs(num($0[1])) } ?? 0
+        let total = buscar(lineas, "^TOTAL[^0-9-]*\\s+\(eur)$").map { num($0[0]) } ?? base + cuota - retencion
+        return FacturaLeida(numero: numero, fecha: fecha, clienteNombre: cliente, clienteNIF: nif,
+                            lineas: detalle, base: base, tipoIVA: tipoIVA, cuotaIVA: cuota,
+                            tipoRetencion: tipoRetencion, retencion: retencion, total: total)
+    }
+
+    /// Plantilla de hoja de cálculo: "Número: F0126 Fecha: 31/01/2026 B12345678" y tabla CONCEPTO/UNIDAD/PRECIO.
+    static func analizarPlantilla(_ lineas: [String]) -> FacturaLeida? {
 
         // "Número: 2026-001 Fecha: 31/01/2026 B12345678"
         guard let cabecera = buscar(lineas, #"N[úu]mero:\s*(\S+)\s+Fecha:\s*(\d{1,2})/(\d{1,2})/(\d{4})(?:\s+([A-Z0-9]{8,10}))?"#),

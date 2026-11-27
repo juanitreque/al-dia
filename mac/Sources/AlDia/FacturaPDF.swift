@@ -311,7 +311,7 @@ enum FacturaPDF {
             NSSound.beep()
             return nil
         }
-        let mes = ingreso.fecha.formatted(.dateTime.month(.wide).year())
+        let mes = ingreso.fecha.formatted(Date.FormatStyle.fiscal.month(.wide).year())
         let asunto = String(localized: "Factura \(ingreso.numero) · \(mes)")
         let cuerpo = String(localized: """
         Hola:
@@ -385,6 +385,7 @@ struct EmitirConAlDiaView: View {
                         LabeledContent("Total a cobrar") { Text(ingreso.total.euros).bold() }
                         TextField("Número", text: $numero)
                         DatePicker("Fecha de expedición", selection: $fecha, displayedComponents: .date)
+                            .environment(\.timeZone, Calendar.fiscal.timeZone)
                     } header: {
                         Text("Emitir con Al Día")
                     } footer: {
@@ -403,14 +404,14 @@ struct EmitirConAlDiaView: View {
                     }
                     if VeriFactu.obliga(en: fecha) {
                         Section {
-                            Label("Desde el \(VeriFactu.obligatorioDesde.formatted(date: .long, time: .omitted)) las facturas hechas con programas deben cumplir VeriFactu. Emítela en la app de la AEAT (ficha «Emitir en la AEAT»). Hacienda ha anunciado que lo aplazará a octubre de 2028, junto con la factura electrónica, pero aún no está en el BOE.",
+                            Label("Desde el \(VeriFactu.obligatorioDesde.larga) las facturas hechas con programas deben cumplir VeriFactu. Emítela en la app de la AEAT (ficha «Emitir en la AEAT»). Hacienda ha anunciado que lo aplazará a octubre de 2028, junto con la factura electrónica, pero aún no está en el BOE.",
                                   systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.orange)
                         }
                     }
                     if FacturaElectronica.obliga(en: fecha) {
                         Section {
-                            Label("Desde el \(FacturaElectronica.obligatoriaDesde.formatted(date: .long, time: .omitted)) las facturas a empresas y autónomos deben ser electrónicas (formato estructurado, por la solución pública de la AEAT o una plataforma): un PDF ya no sirve. A clientes particulares puedes seguir enviándolo en PDF.",
+                            Label("Desde el \(FacturaElectronica.obligatoriaDesde.larga) las facturas a empresas y autónomos deben ser electrónicas (formato estructurado, por la solución pública de la AEAT o una plataforma): un PDF ya no sirve. A clientes particulares puedes seguir enviándolo en PDF.",
                                   systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.orange)
                         }

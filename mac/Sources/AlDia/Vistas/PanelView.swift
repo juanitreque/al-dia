@@ -29,7 +29,7 @@ struct PanelView: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(nombre.isEmpty ? "Al Día" : nombre).font(.largeTitle.bold())
-                    Text(hoy.formatted(.dateTime.weekday(.wide).day().month(.wide).year()).capitalizedFirst)
+                    Text(hoy.formatted(Date.FormatStyle.fiscal.weekday(.wide).day().month(.wide).year()).capitalizedFirst)
                         .foregroundStyle(.secondary)
                 }
 
@@ -130,7 +130,7 @@ private struct TarjetaPlazo: View {
     }
 
     private func textoPlazo(plazo: Date, dias: Int) -> String {
-        let fecha = plazo.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        let fecha = plazo.formatted(Date.FormatStyle.fiscal.weekday(.wide).day().month(.wide))
         switch dias {
         case ..<0: return String(localized: "El plazo terminó el \(fecha).")
         case 0: return String(localized: "El plazo termina hoy.")

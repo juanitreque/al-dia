@@ -275,6 +275,7 @@ struct GastoEditor: View {
                 }
                 Section("Compra") {
                     DatePicker("Fecha", selection: $fecha, displayedComponents: .date)
+                        .environment(\.timeZone, Calendar.fiscal.timeZone)
                     TextField("Proveedor", text: $proveedor, prompt: Text("Amazon, Movistar…"))
                     TextField("NIF proveedor", text: $nifProveedor)
                     TextField("Nº de factura", text: $numeroFactura)

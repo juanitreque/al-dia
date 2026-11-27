@@ -101,3 +101,43 @@ Texto legal con números como 28001 y 21. que no deben confundir al lector.
         #expect(texto.hasSuffix("\r\nWEB_F#Diseño web#25.00###01#01#S1#21.00#\r\n"))
     }
 }
+
+/// Texto del PDF que genera el propio Al Día (datos ficticios).
+private let muestraAlDia = """
+Ana Ejemplo Pérez
+NIF 12345678Z
+C/ Falsa, 1
+07001 Palma (Illes Balears)
+FACTURA
+Nº M1026
+Fecha: 31/10/2026
+CLIENTE
+Gimnasio Ejemplo, SL
+NIF B12345678
+C/ Mayor, 2
+07002 Palma (Illes Balears)
+Concepto Cantidad Precio Importe
+Actividades dirigidas 21 19,00 € 399,00 €
+Plus incentivos 1 1.500,00 € 1.500,00 €
+Base imponible 1.899,00 €
+IVA 21 % 398,79 €
+Retención IRPF 15 % -284,85 €
+TOTAL A PAGAR 2.012,94 €
+FORMA DE PAGO
+Transferencia bancaria a ES00 0000 0000 0000 0000 0000
+"""
+
+@Test func leeElPDFQueGeneraAlDia() throws {
+    let f = try #require(LectorFactura.analizar(muestraAlDia))
+    #expect(f.numero == "M1026")
+    #expect(f.fecha == fecha(2026, 10, 31))
+    #expect(f.clienteNombre == "Gimnasio Ejemplo, SL")
+    #expect(f.clienteNIF == "B12345678")
+    #expect(f.lineas.count == 2)
+    #expect(f.lineas[1] == LineaLeida(concepto: "Plus incentivos", cantidad: 1, precio: 1500, importe: 1500))
+    #expect(f.base == 1899)
+    #expect(f.tipoIVA == 21 && f.cuotaIVA == Decimal(string: "398.79"))
+    #expect(f.tipoRetencion == 15 && f.retencion == Decimal(string: "284.85"))
+    #expect(f.total == Decimal(string: "2012.94"))
+    #expect(f.avisos.isEmpty)
+}

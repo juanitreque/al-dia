@@ -12,6 +12,9 @@ struct AlDiaApp: App {
     private let contenedor: ModelContainer
 
     init() {
+        // Las fechas fiscales se guardan a medianoche de Madrid: si el Mac está en otra zona
+        // horaria (de viaje), mostrarlas y editarlas en hora local las movería un día.
+        NSTimeZone.default = Calendar.fiscal.timeZone
         do {
             contenedor = try Almacen.contenedor()
             if Demo.activo { MainActor.assumeIsolated { Demo.rellenar(contenedor) } }

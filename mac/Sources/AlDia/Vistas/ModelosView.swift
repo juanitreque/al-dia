@@ -70,7 +70,7 @@ private struct CalculadoraTrimestre: View {
                     Text(trimestre.nombre).font(.title2.bold()).monospacedDigit().frame(minWidth: 90)
                     Button { trimestre = trimestre.siguiente } label: { Image(systemName: "chevron.right") }
                     Spacer()
-                    Text("Plazo: hasta el \(trimestre.plazoPresentacion.formatted(.dateTime.day().month(.wide).year()))")
+                    Text("Plazo: hasta el \(trimestre.plazoPresentacion.formatted(Date.FormatStyle.fiscal.day().month(.wide).year()))")
                         .foregroundStyle(.secondary)
                     Button { paquete = true } label: {
                         Label("Paquete para el gestor…", systemImage: "shippingbox")
@@ -431,6 +431,7 @@ struct ModeloEditor: View {
                     }
                     CampoImporte(titulo: "Importe", valor: $importe)
                     DatePicker("Fecha de presentación", selection: $fecha, displayedComponents: .date)
+                        .environment(\.timeZone, Calendar.fiscal.timeZone)
                     TextField("Justificante / NRC / CSV", text: $justificante)
                 }
                 Section {
